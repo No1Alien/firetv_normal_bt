@@ -1,0 +1,6 @@
+id=firetv_normal_bt
+name=Fire TV Normal Bluetooth
+version=1.6.0
+versionCode=9
+author=local
+description=Restores standard Bluetooth on Fire OS 8 (karat): enables HID Device, OPP & PAN profiles, keeps A2DP Source clean (fixes dual-role BtifAvSink collision with Linux PCs), raises max connected audio devices to 2, provides android.bluetooth.devicepicker.action.LAUNCH and android.settings.BLUETOOTH_SETTINGS with live A2DP codec display and LDAC quality toggle (ABR / 990 / 660 / 330 kbps), and adds /system/bin/bt-tool.

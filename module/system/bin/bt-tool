@@ -1,0 +1,115 @@
+#!/system/bin/sh
+# CLI helper for Fire TV Normal Bluetooth (com.local.btnormalsettings)
+
+PKG="com.local.btnormalsettings"
+RCV="$PKG/.BtControlReceiver"
+
+usage() {
+  cat <<'EOF'
+Usage: bt-tool <command> [args]
+  status                  Show adapter state, active A2DP device, and paired devices
+  ui                      Open Bluetooth Manager UI (android.settings.BLUETOOTH_SETTINGS)
+  picker                  Open Bluetooth Device Picker (android.bluetooth.devicepicker.action.LAUNCH)
+  scan                    Start classic BT discovery
+  stop-scan               Stop BT discovery
+  pair <MAC>              Initiate bonding with device
+  unpair <MAC>            Remove bond
+  connect <MAC>           Connect A2DP audio output (e.g. Linux PC A2DP sink / speaker)
+  disconnect <MAC>        Disconnect A2DP audio output
+  active <MAC>            Set active A2DP output device
+  sink-connect <MAC>      Connect A2DP sink (receive audio from device)
+  sink-disconnect <MAC>   Disconnect A2DP sink
+  hid-connect <MAC>       Connect HID device
+  hid-disconnect <MAC>    Disconnect HID device
+  discoverable [on|120|off|none]   Set adapter visibility
+  ldac [abr|best|660|330|toggle] [MAC]  Set/toggle LDAC quality mode
+  rename <NAME>           Rename Bluetooth adapter
+EOF
+}
+
+bcast() {
+  am broadcast --receiver-foreground -n "$RCV" "$@"
+}
+
+cmd="$1"
+shift 2>/dev/null || true
+
+case "$cmd" in
+  status)
+    bcast -a "$PKG.ACTION_STATUS"
+    ;;
+  ui|settings)
+    am start -a android.settings.BLUETOOTH_SETTINGS
+    ;;
+  picker)
+    am start -a android.bluetooth.devicepicker.action.LAUNCH
+    ;;
+  scan)
+    bcast -a "$PKG.ACTION_DISCOVER" --ez stop false
+    ;;
+  stop-scan)
+    bcast -a "$PKG.ACTION_DISCOVER" --ez stop true
+    ;;
+  pair)
+    [ -n "$1" ] || { usage; exit 1; }
+    bcast -a "$PKG.ACTION_PAIR" --es mac "$1"
+    ;;
+  unpair)
+    [ -n "$1" ] || { usage; exit 1; }
+    bcast -a "$PKG.ACTION_UNPAIR" --es mac "$1"
+    ;;
+  connect)
+    [ -n "$1" ] || { usage; exit 1; }
+    bcast -a "$PKG.ACTION_CONNECT_A2DP" --es mac "$1"
+    ;;
+  disconnect)
+    [ -n "$1" ] || { usage; exit 1; }
+    bcast -a "$PKG.ACTION_DISCONNECT_A2DP" --es mac "$1"
+    ;;
+  active)
+    [ -n "$1" ] || { usage; exit 1; }
+    bcast -a "$PKG.ACTION_SET_ACTIVE_A2DP" --es mac "$1"
+    ;;
+  sink-connect)
+    [ -n "$1" ] || { usage; exit 1; }
+    bcast -a "$PKG.ACTION_CONNECT_A2DP_SINK" --es mac "$1"
+    ;;
+  sink-disconnect)
+    [ -n "$1" ] || { usage; exit 1; }
+    bcast -a "$PKG.ACTION_DISCONNECT_A2DP_SINK" --es mac "$1"
+    ;;
+  hid-connect)
+    [ -n "$1" ] || { usage; exit 1; }
+    bcast -a "$PKG.ACTION_CONNECT_HID" --es mac "$1"
+    ;;
+  hid-disconnect)
+    [ -n "$1" ] || { usage; exit 1; }
+    bcast -a "$PKG.ACTION_DISCONNECT_HID" --es mac "$1"
+    ;;
+  discoverable)
+    case "${1:-on}" in
+      on|always) bcast -a "$PKG.ACTION_SET_SCAN_MODE" --ei mode 23 --ei duration 0 ;;
+      120)       bcast -a "$PKG.ACTION_SET_SCAN_MODE" --ei mode 23 --ei duration 120 ;;
+      off)       bcast -a "$PKG.ACTION_SET_SCAN_MODE" --ei mode 21 --ei duration 0 ;;
+      none)      bcast -a "$PKG.ACTION_SET_SCAN_MODE" --ei mode 20 --ei duration 0 ;;
+      *)         usage; exit 1 ;;
+    esac
+    ;;
+  ldac)
+    mode="${1:-toggle}"
+    mac="$2"
+    if [ -n "$mac" ]; then
+      bcast -a "$PKG.ACTION_SET_LDAC_MODE" --es mode "$mode" --es mac "$mac"
+    else
+      bcast -a "$PKG.ACTION_SET_LDAC_MODE" --es mode "$mode"
+    fi
+    ;;
+  rename)
+    [ -n "$1" ] || { usage; exit 1; }
+    bcast -a "$PKG.ACTION_SET_NAME" --es name "$*"
+    ;;
+  *)
+    usage
+    exit 1
+    ;;
+esac

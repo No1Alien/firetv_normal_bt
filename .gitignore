@@ -1,0 +1,16 @@
+# Build outputs and signing keys
+build/
+*.jks
+*.keystore
+*.idsig
+
+# Generated binaries / release archives
+*.apk
+*.zip
+
+# Logs and temporary files
+*.log
+inspect/
+aptx/
+.DS_Store
+*~

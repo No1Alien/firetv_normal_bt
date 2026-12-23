@@ -1,0 +1,2 @@
+persist.bluetooth.maxconnectedaudiodevices=2
+persist.amzn.wha.bt_disable=false
